@@ -1,10 +1,13 @@
 import { expect } from "@playwright/test";
 import { When, Then } from "./fixtures";
+import { highlight } from "./demo";
 
 When(
   "the user enters name {string}",
   async ({ page, fieldContext }, name: string) => {
-    await page.getByLabel("Name").fill(name);
+    const input = page.getByLabel("Name");
+    await highlight(input, page);
+    await input.fill(name);
 
     fieldContext.value = {
       inputLocator: page.getByLabel("Name"),
@@ -16,8 +19,13 @@ When(
 When(
   "the user enters name {string} and email {string}",
   async ({ page, fieldContext }, name: string, email: string) => {
-    await page.getByLabel("Name").fill(name);
-    await page.getByLabel("Email").fill(email);
+    const nameInput = page.getByLabel("Name");
+    await highlight(nameInput, page);
+    await nameInput.fill(name);
+
+    const emailInput = page.getByLabel("Email");
+    await highlight(emailInput, page);
+    await emailInput.fill(email);
 
     fieldContext.value = {
       inputLocator: page.getByLabel("Email"),
@@ -34,9 +42,17 @@ When(
     email: string,
     subject: string,
   ) => {
-    await page.getByLabel("Name").fill(name);
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Subject").fill(subject);
+    const nameInput = page.getByLabel("Name");
+    await highlight(nameInput, page);
+    await nameInput.fill(name);
+
+    const emailInput = page.getByLabel("Email");
+    await highlight(emailInput, page);
+    await emailInput.fill(email);
+
+    const subjectInput = page.getByLabel("Subject");
+    await highlight(subjectInput, page);
+    await subjectInput.fill(subject);
 
     fieldContext.value = {
       inputLocator: page.getByLabel("Subject"),
@@ -54,10 +70,21 @@ When(
     subject: string,
     message: string,
   ) => {
-    await page.getByLabel("Name").fill(name);
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Subject").fill(subject);
-    await page.getByLabel("Message").fill(message);
+    const nameInput = page.getByLabel("Name");
+    await highlight(nameInput, page);
+    await nameInput.fill(name);
+
+    const emailInput = page.getByLabel("Email");
+    await highlight(emailInput, page);
+    await emailInput.fill(email);
+
+    const subjectInput = page.getByLabel("Subject");
+    await highlight(subjectInput, page);
+    await subjectInput.fill(subject);
+
+    const messageInput = page.getByLabel("Message");
+    await highlight(messageInput, page);
+    await messageInput.fill(message);
 
     fieldContext.value = {
       inputLocator: page.getByLabel("Message"),
@@ -74,9 +101,17 @@ When(
     email: string,
     message: string,
   ) => {
-    await page.getByLabel("Name").fill(name);
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Message").fill(message);
+    const nameInput = page.getByLabel("Name");
+    await highlight(nameInput, page);
+    await nameInput.fill(name);
+
+    const emailInput = page.getByLabel("Email");
+    await highlight(emailInput, page);
+    await emailInput.fill(email);
+
+    const messageInput = page.getByLabel("Message");
+    await highlight(messageInput, page);
+    await messageInput.fill(message);
 
     fieldContext.value = {
       inputLocator: page.getByLabel("Message"),
@@ -86,24 +121,27 @@ When(
 );
 
 When("the user clicks the Send Message button", async ({ page }) => {
-  await page.getByRole("button", { name: " Send Message" }).click();
+  const button = page.getByRole("button", { name: " Send Message" });
+  await highlight(button, page);
+  await button.click();
 });
 
-Then("no error should be displayed", async ({ fieldContext }) => {
+Then("no error should be displayed", async ({ fieldContext, page }) => {
   if (!fieldContext.value) {
     throw new Error(
       "No field context set — ensure a 'When the user enters…' step ran before this assertion.",
     );
   }
 
-  const { errorLocator } = fieldContext.value;
+  const { inputLocator, errorLocator } = fieldContext.value;
+  await highlight(inputLocator, page, "verify");
   const errorText = await errorLocator.textContent();
   expect(errorText?.trim() || "").toBe("");
 });
 
 Then(
   "the validation message matches {string}",
-  async ({ fieldContext }, expectedPattern: string) => {
+  async ({ fieldContext, page }, expectedPattern: string) => {
     if (!fieldContext.value) {
       throw new Error(
         "No field context set — ensure a 'When the user enters…' step ran before this assertion.",
@@ -111,6 +149,8 @@ Then(
     }
 
     const { inputLocator } = fieldContext.value;
+    await highlight(inputLocator, page, "verify");
+
     const patternBody =
       expectedPattern.startsWith("/") && expectedPattern.endsWith("/")
         ? expectedPattern.slice(1, -1)
@@ -126,7 +166,7 @@ Then(
 
 Then(
   "error message {string} should be displayed",
-  async ({ fieldContext }, expectedError: string) => {
+  async ({ fieldContext, page }, expectedError: string) => {
     if (!fieldContext.value) {
       throw new Error(
         "No field context set — ensure a 'When the user enters…' step ran before this assertion.",
@@ -136,6 +176,7 @@ Then(
     const { inputLocator, errorLocator } = fieldContext.value;
 
     if (expectedError === "No error expected") {
+      await highlight(inputLocator, page, "verify");
       const errorText = await errorLocator.textContent();
       expect(errorText?.trim() || "").toBe("");
       return;
@@ -150,8 +191,10 @@ Then(
     const errorText = await errorLocator.textContent();
 
     if (errorText) {
+      await highlight(errorLocator, page, "verify");
       await expect(errorLocator).toHaveText(expectedError);
     } else {
+      await highlight(inputLocator, page, "verify");
       const validationMessage = await inputLocator.evaluate(
         (el: HTMLInputElement) => el.validationMessage,
       );
@@ -171,6 +214,7 @@ Then(
   "the email address is {string}",
   async ({ page }, expectedEmail: string) => {
     const emailLink = page.getByRole("link", { name: expectedEmail });
+    await highlight(emailLink, page, "verify");
     await expect(emailLink).toBeVisible();
     await expect(emailLink).toHaveAttribute("href", `mailto:${expectedEmail}`);
   },
@@ -179,19 +223,17 @@ Then(
 Then(
   "the LinkedIn link points to {string}",
   async ({ page }, expectedUrl: string) => {
-    await expect(page.getByLabel("LinkedIn")).toHaveAttribute(
-      "href",
-      expectedUrl,
-    );
+    const link = page.getByLabel("LinkedIn");
+    await highlight(link, page, "verify");
+    await expect(link).toHaveAttribute("href", expectedUrl);
   },
 );
 
 Then(
   "the GitHub link points to {string}",
   async ({ page }, expectedUrl: string) => {
-    await expect(page.getByLabel("GitHub")).toHaveAttribute(
-      "href",
-      expectedUrl,
-    );
+    const link = page.getByLabel("GitHub");
+    await highlight(link, page, "verify");
+    await expect(link).toHaveAttribute("href", expectedUrl);
   },
 );

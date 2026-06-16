@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { Given, Then } from "./fixtures";
+import { highlight } from "./demo";
 
 Given(
   "the user is on the {string} page",
@@ -20,6 +21,7 @@ Then("all the article links work", async ({ page }) => {
 
     const expectedHref = await projectLink.getAttribute("href");
 
+    await highlight(projectLink, page);
     await projectLink.click();
 
     await expect(page).toHaveURL(new RegExp(`${expectedHref}`));
@@ -32,6 +34,7 @@ Then(
   "the page title contains {string}",
   async ({ page }, expectedText: string) => {
     const heading = page.getByRole("heading", { name: expectedText });
+    await highlight(heading, page, "verify");
     await expect(heading).toBeVisible();
   },
 );

@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { Then } from "./fixtures";
+import { highlight } from "./demo";
 
 Then(
   "the Header {string} link points to {string}",
@@ -9,17 +10,20 @@ Then(
     expectedUrl: string,
   ) => {
     if (isMobile && linkName !== "Paul Yardley") {
-      await page.locator("#mobile-menu-btn").click();
+      const menuBtn = page.locator("#mobile-menu-btn");
+      await highlight(menuBtn, page);
+      await menuBtn.click();
       const mobileMenu = page.locator("#mobile-menu");
       await expect(mobileMenu).toBeVisible();
 
       const menuItem = mobileMenu.getByRole("link", { name: linkName });
+      await highlight(menuItem, page, "verify");
       await expect(menuItem).toHaveAttribute("href", expectedUrl);
     } else {
       const header = page.locator("header");
-      await expect(
-        header.getByRole("link", { name: linkName }),
-      ).toHaveAttribute("href", expectedUrl);
+      const link = header.getByRole("link", { name: linkName });
+      await highlight(link, page, "verify");
+      await expect(link).toHaveAttribute("href", expectedUrl);
     }
   },
 );

@@ -29,7 +29,7 @@ export default defineConfig({
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: [["html"], ["list"]],
+  reporter: [["html"], ["list"], ["./reporters/demo-reporter.ts"]],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
@@ -77,6 +77,18 @@ export default defineConfig({
     {
       name: "Google Chrome",
       use: { ...devices["Desktop Chrome"], channel: "chrome" },
+    },
+
+    /* Demo mode: headed Chrome with video recording and slow motion.
+       Run with: $env:DEMO='true'; npx playwright test --project=demo */
+    {
+      name: "demo",
+      use: {
+        ...devices["Desktop Chrome"],
+        headless: false,
+        video: "on",
+        launchOptions: { slowMo: 500 },
+      },
     },
   ],
 

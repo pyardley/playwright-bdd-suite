@@ -47,16 +47,20 @@ playwright-bdd-suite/
 │   └── skills.feature
 ├── steps/                  # Step definitions
 │   ├── fixtures.ts         # Shared fixtures & centralised createBdd()
+│   ├── demo.ts             # Demo mode utilities (title cards, element highlights)
 │   ├── common.steps.ts     # Navigation & generic steps
 │   ├── contact.steps.ts    # Contact form validation steps
 │   ├── footer.steps.ts     # Footer link assertion steps
 │   ├── header.steps.ts     # Header/nav link assertion steps
 │   ├── home.steps.ts       # Home page link assertion steps
 │   └── resume.steps.ts     # Resume download steps
+├── reporters/
+│   └── demo-reporter.ts    # Custom reporter: organises demo video output
 ├── .features-gen/          # Auto-generated Playwright specs (git-ignored)
 ├── .github/workflows/      # GitHub Actions CI pipeline
 ├── plans/                  # Improvement plan documentation
 ├── playwright.config.ts    # Playwright & BDD configuration
+├── tsconfig.json           # TypeScript configuration
 └── package.json
 ```
 
@@ -171,6 +175,50 @@ npx playwright show-report
 npx playwright test --debug --grep @resume --project chromium
 ```
 
+### Run in Demo mode
+
+Demo mode produces a polished video recording of each scenario — useful for stakeholder walkthroughs and documentation.
+
+```powershell
+# PowerShell
+$env:DEMO='true'; npx playwright test --project=demo features/contact.feature
+```
+
+```bash
+# Bash / CI
+DEMO=true npx playwright test --project=demo features/contact.feature
+```
+
+**What Demo mode does:**
+
+- Records a video of every scenario (`video: 'on'`)
+- Opens a visible browser (`headless: false`) with slowed interactions (`slowMo: 500ms`)
+- Injects a full-screen title card at the start of each scenario's video showing the feature name and scenario name
+- Highlights interactive elements (inputs, buttons, links) with a red outline before each action
+- Organises output videos into meaningful folders (see [Video output](#video-output) below)
+
+#### Video output
+
+Videos are saved to `test-results/` with folder names derived from the feature, scenario, and browser:
+
+**Scenario Outlines** — all examples grouped in one folder, each video named by example number:
+
+```
+test-results/
+└── contact-Contact-Email-with-valid-and-invalid-details-demo/
+    ├── Example-1.webm
+    ├── Example-2.webm
+    └── Example-3.webm
+```
+
+**Regular scenarios** — one folder per scenario:
+
+```
+test-results/
+└── contact-Contact-Message-with-valid-details-gets-sent-demo/
+    └── video.webm
+```
+
 ---
 
 ## Tags Reference
@@ -216,7 +264,14 @@ npx playwright test --debug --grep @resume --project chromium
 
 - **`fieldContext`** — Per-test fixture storing the current form field's input and error locators, avoiding shared mutable module-level state that would cause race conditions in parallel test runs
 - **`lastDownload`** — Per-test fixture for passing download objects between steps without monkey-patching the `page` object
+- **`demoChapter`** — Auto-use fixture (active when `DEMO=true`) that injects a full-screen title card into the page DOM before each scenario runs; the card appears in the recorded video
 - **Centralised `createBdd()`** — Single `steps/fixtures.ts` module exports `Given`, `When`, `Then` bound to the custom test instance
+
+### Demo Mode
+
+- **Title cards** — `showChapterTitle()` in `steps/demo.ts` injects a dark full-screen overlay with the feature and scenario names using `page.evaluate()`, waits 2.5 s, then removes it; the overlay is rendered within the page viewport and appears in the video recording
+- **Element highlighting** — `highlight()` in `steps/demo.ts` adds a red CSS outline and glow to a locator before each interaction, waits 600 ms, then removes the styles; it is a no-op when `DEMO` is not set so it adds zero overhead to normal runs
+- **Custom reporter** — `reporters/demo-reporter.ts` implements Playwright's `Reporter` interface; in `onTestEnd` (after the video file is finalised) it renames the test output directory to a human-readable name and, for Scenario Outlines, consolidates all example videos into one shared folder named after the scenario
 
 ### Test Organisation
 
@@ -254,7 +309,8 @@ Key settings in `playwright.config.ts`:
 | `trace`         | `on-first-retry`        | Record trace on retry                |
 | `retries` (CI)  | `2`                     | Retry failed tests twice in CI       |
 | `workers` (CI)  | `1`                     | Single worker in CI for stability    |
-| `reporter`      | `html`, `list`          | HTML report + console output         |
+| `reporter`      | `html`, `list`, `demo-reporter` | HTML report + console output + demo video organiser |
+| `DEMO` env var  | `true` / unset          | Activates Demo mode (video, highlights, title cards) |
 
 ---
 
