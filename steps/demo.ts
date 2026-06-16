@@ -24,7 +24,7 @@ export async function showChapterTitle(
     ([f, s, fields]) => {
       const fieldsHtml =
         (fields as { label: string; value: string }[]).length > 0
-          ? `<div style="margin:1.5rem 0 0;font-size:.82rem;opacity:.6;line-height:2.1;font-family:monospace;max-width:80%;word-break:break-word;text-align:left;border-left:2px solid rgba(255,255,255,.2);padding-left:1rem">${(fields as { label: string; value: string }[]).map((fld) => `${fld.label} = ${fld.value}`).join("<br>")}</div>`
+          ? `<div style="margin:1.5rem 0 0;font-size:1.23rem;opacity:.6;line-height:2.1;font-family:monospace;max-width:80%;word-break:break-word;text-align:left;border-left:2px solid rgba(255,255,255,.2);padding-left:1rem">${(fields as { label: string; value: string }[]).map((fld) => `${fld.label} = ${fld.value}`).join("<br>")}</div>`
           : "";
       const el = document.createElement("div");
       el.id = "__demo-chapter";

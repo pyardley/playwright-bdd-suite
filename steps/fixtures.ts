@@ -40,9 +40,16 @@ export const test = base.extend<TestFixtures>({
       if (process.env.DEMO === "true") {
         const { bddFileData, uri } = _demoBddData;
         const titlePath = $testInfo.titlePath;
-        const feature = titlePath.length >= 2 ? titlePath[titlePath.length - 2] : "";
-        const scenario = titlePath[titlePath.length - 1] ?? "";
-        const isExample = /^Example\s*#?\d+$/i.test(scenario);
+        const lastSegment = titlePath[titlePath.length - 1] ?? "";
+        const isExample = /^Example\s*#?\d+$/i.test(lastSegment);
+        // For outline examples: [..., featureName, scenarioOutlineName, "Example #N"]
+        // For regular scenarios: [..., featureName, scenarioName]
+        const feature = isExample
+          ? (titlePath[titlePath.length - 3] ?? "")
+          : (titlePath[titlePath.length - 2] ?? "");
+        const scenario = isExample
+          ? (titlePath[titlePath.length - 2] ?? "")
+          : lastSegment;
         const exampleFields = isExample
           ? extractExampleValues(bddFileData, $testInfo.line, uri)
           : [];
