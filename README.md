@@ -120,7 +120,7 @@ npx playwright test --grep @smoke
 # Run only regression tests (thorough validation)
 npx playwright test --grep @regression
 
-# Run tests for a specific page
+# Run tests for a specific page (runs all @smoke and @regression rows for that page)
 npx playwright test --grep @contact
 npx playwright test --grep @header
 npx playwright test --grep @footer
@@ -133,6 +133,10 @@ npx playwright test --grep @skills
 
 # Run theme-related tests only
 npx playwright test --grep @theme
+
+# Narrow to a specific tier within a page
+npx playwright test --grep "@contact.*@smoke"
+npx playwright test --grep "@contact.*@regression"
 
 # Combine tag + browser
 npx playwright test --grep @smoke --project chromium
